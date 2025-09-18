@@ -1,0 +1,9 @@
+# Arquivo de configuração para o Netlify
+
+[[headers]]
+  # Aplica esta regra a todas as páginas do site (/*)
+  for = "/*"
+  [headers.values]
+    # Esta é a regra de segurança.
+    # Ela permite que sua página seja incorporada em um <iframe> APENAS pelo site do Canva.
+    Content-Security-Policy = "frame-ancestors https://www.canva.com;"
