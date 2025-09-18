@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análise Interativa de Viabilidade | Projeto Arena Fun</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Soothing Neutrals & Warm Accents -->
+    <!-- Application Structure Plan: The SPA is designed as an interactive decision-making dashboard with two main, switchable views: "Análise do Contrato Atual" and "Proposta de Renegociação". This structure was chosen to create a persuasive narrative. It first allows the user to explore and confirm the financial unsustainability of the current deal via an interactive calculator. Then, by switching to the "Renegociação" view, the user can interact with a new model that demonstrates a clear path to profitability. This direct contrast is designed to make the final recommendation self-evident and data-driven, facilitating a clear decision. -->
+    <!-- Visualization & Content Choices: 
+        - Key Metrics (Visitors, Revenue, Profit/Loss): Goal: Inform. Viz: Large KPI Cards. Interaction: Dynamically updated by sliders. Justification: Provides immediate, high-impact feedback on user interaction. Method: Vanilla JS.
+        - Visitor Projections: Goal: Compare. Viz: Interactive Slider. Interaction: User drags to change annual visitor count. Justification: Makes the abstract financial model tangible and allows for "what-if" analysis. Method: HTML Range Input + Vanilla JS.
+        - SAF's Financial Result: Goal: Compare. Viz: Line Chart (Breakeven Analysis). Interaction: Static chart provides full context for the dynamic KPI cards updated by the slider. Justification: Visually demonstrates the relationship between revenue and fixed costs across all visitor levels, clearly showing the breakeven point. Library: Chart.js/Canvas.
+        - Final Comparison: Goal: Organize. Viz: Static HTML Table. Justification: Provides a clean, final summary of both scenarios side-by-side for a definitive conclusion.
+        - NO SVG/Mermaid used.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F9FA;
+            color: #343A40;
+        }
+        .kpi-card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            padding: 1.5rem;
+            text-align: center;
+        }
+        .kpi-title {
+            color: #6C757D;
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+        .kpi-value {
+            font-weight: 900;
+            font-size: 2.25rem;
+        }
+        .nav-button {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            border: 2px solid transparent;
+        }
+        .nav-button.active {
+            background-color: #E9ECEF;
+            color: #003049;
+            border-color: #003049;
+        }
+        .nav-button:not(.active) {
+            background-color: #FFFFFF;
+            color: #6C757D;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            background: #003049;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+        input[type=range]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            background: #003049;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div class="container mx-auto p-4 md:p-8">
+
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-black text-[#003049]">Análise Interativa de Viabilidade</h1>
+            <p class="text-xl md:text-2xl font-semibold text-[#6C757D] mt-2">Projeto "Arena Fun"</p>
+        </header>
+
+        <nav class="flex justify-center mb-10 bg-white p-2 rounded-lg shadow-sm w-fit mx-auto">
+            <button id="btn-deal-current" class="nav-button active" data-target="deal-current">Análise do Contrato Atual</button>
+            <button id="btn-deal-new" class="nav-button" data-target="deal-new">Proposta de Renegociação</button>
+        </nav>
+
+        <main>
+            <!-- Seção 1: Análise do Contrato Atual -->
+            <section id="deal-current" class="view space-y-8">
+                <div class="p-6 bg-white rounded-lg shadow-md border-l-4 border-red-500">
+                    <h2 class="text-2xl font-bold text-[#003049] mb-2">Cenário 1: O Ponto de Equilíbrio no Contrato Atual</h2>
+                    <p class="text-gray-600">Este cenário analisa a proposta atual: a SAF recebe 15% do lucro do parceiro, mas arca com os custos de água e luz (estimados em R$ 268.000/ano). Use o controle deslizante para simular diferentes volumes de visitantes e observar o impacto financeiro direto no estádio.</p>
+                </div>
+                
+                <div class="kpi-card">
+                     <label for="visitors-slider-current" class="kpi-title block mb-2">Simulador de Visitantes Anuais</label>
+                     <input id="visitors-slider-current" type="range" min="0" max="80000" value="22000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                     <div class="kpi-value text-[#003049]" id="visitors-label-current">22.000</div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="kpi-card">
+                        <h3 class="kpi-title">Receita Bruta (Parceiro)</h3>
+                        <p class="kpi-value text-[#6C757D]" id="val-gross-revenue-current">R$ 3.52M</p>
+                    </div>
+                    <div class="kpi-card">
+                        <h3 class="kpi-title">Lucro Líquido (Parceiro)</h3>
+                        <p class="kpi-value text-[#6C757D]" id="val-net-profit-current">R$ 704k</p>
+                    </div>
+                     <div class="kpi-card">
+                        <h3 class="kpi-title">Receita da SAF (15% Lucro)</h3>
+                        <p class="kpi-value text-amber-600" id="val-saf-revenue-current">R$ 106k</p>
+                    </div>
+                    <div class="kpi-card bg-red-600 text-white">
+                        <h3 class="kpi-title text-red-100">Resultado Final (SAF)</h3>
+                        <p class="kpi-value" id="val-saf-final-current">-R$ 162k</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-bold text-center text-[#003049] mb-4">Análise Gráfica: Ponto de Equilíbrio (Breakeven)</h3>
+                    <div class="chart-container relative h-96 max-w-3xl mx-auto">
+                        <canvas id="chart-current"></canvas>
+                    </div>
+                     <p id="breakeven-text-current" class="text-center mt-4 font-semibold text-red-600">Para atingir o ponto de equilíbrio (lucro zero), são necessários 55.850 visitantes anuais.</p>
+                </div>
+            </section>
+
+            <!-- Seção 2: Proposta de Renegociação -->
+            <section id="deal-new" class="view hidden space-y-8">
+                <div class="p-6 bg-white rounded-lg shadow-md border-l-4 border-green-500">
+                    <h2 class="text-2xl font-bold text-[#003049] mb-2">Cenário 2: As Métricas para um Projeto Vantajoso</h2>
+                    <p class="text-gray-600">Este cenário simula uma renegociação onde a SAF recebe 25% da receita bruta, mas ainda arca com os custos de água/luz. Analise o novo ponto de equilíbrio e o potencial de lucro.</p>
+                </div>
+                
+                <div class="kpi-card">
+                     <label for="visitors-slider-new" class="kpi-title block mb-2">Simulador de Visitantes Anuais</label>
+                     <input id="visitors-slider-new" type="range" min="0" max="80000" value="22000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                     <div class="kpi-value text-[#003049]" id="visitors-label-new">22.000</div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="kpi-card">
+                        <h3 class="kpi-title">Receita Bruta (Parceiro)</h3>
+                        <p class="kpi-value text-[#6C757D]" id="val-gross-revenue-new">R$ 3.52M</p>
+                    </div>
+                    <div class="kpi-card">
+                        <h3 class="kpi-title">Receita da SAF (25% Bruto)</h3>
+                        <p class="kpi-value text-amber-600" id="val-saf-revenue-new">R$ 880k</p>
+                    </div>
+                    <div class="kpi-card bg-green-600 text-white">
+                        <h3 class="kpi-title text-green-100">Resultado Final (SAF)</h3>
+                        <p class="kpi-value" id="val-saf-final-new">R$ 612k</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                     <h3 class="text-xl font-bold text-center text-[#003049] mb-4">Análise Gráfica: Ponto de Equilíbrio (Renegociação)</h3>
+                    <div class="chart-container relative h-96 max-w-3xl mx-auto">
+                        <canvas id="chart-new"></canvas>
+                    </div>
+                    <p id="breakeven-text-new" class="text-center mt-4 font-semibold text-green-600">Com as novas condições, o ponto de equilíbrio é de 6.700 visitantes anuais.</p>
+                </div>
+            </section>
+        </main>
+        
+        <footer class="text-center mt-12 text-slate-500 text-sm">
+            <p>Este é um painel interativo de análise de viabilidade. Todos os cálculos são baseados nas premissas do documento fornecido.</p>
+        </footer>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const config = {
+                safShareNet: 0.15,
+                safShareGross: 0.25,
+                utilityCost: 268000,
+                partnerMargin: 0.20,
+                ticketMedio: 160,
+                currentBreakevenVisitors: 55850,
+                newBreakevenVisitors: 6700
+            };
+
+            const formatCurrency = (value) => {
+                if (Math.abs(value) >= 1000000) {
+                    return `R$ ${(value / 1000000).toFixed(2)}M`;
+                }
+                if (Math.abs(value) >= 1000) {
+                    return `R$ ${(value / 1000).toFixed(0)}k`;
+                }
+                return `R$ ${value}`;
+            };
+             const formatNumber = (value) => new Intl.NumberFormat('pt-BR').format(value);
+
+            const calculateCurrentDeal = (visitors) => {
+                const grossRevenue = visitors * config.ticketMedio;
+                const netProfit = grossRevenue * config.partnerMargin;
+                const safRevenue = netProfit * config.safShareNet;
+                const safFinal = safRevenue - config.utilityCost;
+                return { grossRevenue, netProfit, safRevenue, safFinal };
+            };
+
+            const calculateNewDeal = (visitors) => {
+                const grossRevenue = visitors * config.ticketMedio;
+                const safRevenue = grossRevenue * config.safShareGross;
+                const safFinal = safRevenue - config.utilityCost; 
+                return { grossRevenue, safRevenue, safFinal };
+            };
+            
+            let chartCurrent, chartNew;
+
+            const initChartCurrent = () => {
+                const ctx = document.getElementById('chart-current').getContext('2d');
+                
+                const visitorLabels = [];
+                const revenueData = [];
+                const costData = [];
+                const step = 5000;
+                for (let i = 0; i <= 80000; i += step) {
+                    visitorLabels.push(i);
+                    revenueData.push(calculateCurrentDeal(i).safRevenue);
+                    costData.push(config.utilityCost);
+                }
+
+                chartCurrent = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: visitorLabels,
+                        datasets: [
+                            {
+                                label: 'Receita da SAF (15% Lucro)',
+                                data: revenueData,
+                                borderColor: '#D97706',
+                                backgroundColor: 'rgba(217, 119, 6, 0.1)',
+                                borderWidth: 3,
+                                fill: true,
+                                tension: 0.2,
+                                pointRadius: 0,
+                            },
+                            {
+                                label: 'Custo Fixo (Concessionárias)',
+                                data: costData,
+                                borderColor: '#DC2626',
+                                backgroundColor: 'transparent',
+                                borderWidth: 3,
+                                borderDash: [5, 5],
+                                pointRadius: 0,
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false,
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Visitantes Anuais'
+                                },
+                                ticks: { callback: (value, index) => formatNumber(visitorLabels[index]) }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Valor (R$)'
+                                },
+                                ticks: { callback: value => formatCurrency(value) }
+                            }
+                        },
+                        plugins: {
+                            tooltip: { 
+                                callbacks: { 
+                                    label: (context) => {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed.y !== null) {
+                                            label += formatCurrency(context.parsed.y);
+                                        }
+                                        return label;
+                                    }
+                                } 
+                            }
+                        }
+                    }
+                });
+            };
+
+            const initChartNew = () => {
+                const ctx = document.getElementById('chart-new').getContext('2d');
+
+                const visitorLabels = [];
+                const revenueData = [];
+                const costData = [];
+                const step = 5000;
+                for (let i = 0; i <= 80000; i += step) {
+                    visitorLabels.push(i);
+                    revenueData.push(calculateNewDeal(i).safRevenue);
+                    costData.push(config.utilityCost);
+                }
+
+                chartNew = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: visitorLabels,
+                        datasets: [{
+                                label: 'Receita da SAF (25% Bruto)',
+                                data: revenueData,
+                                borderColor: '#16A34A',
+                                backgroundColor: 'rgba(22, 163, 74, 0.1)',
+                                borderWidth: 3,
+                                fill: true,
+                                tension: 0.2,
+                                pointRadius: 0,
+                            },
+                            {
+                                label: 'Custo Fixo (Concessionárias)',
+                                data: costData,
+                                borderColor: '#DC2626',
+                                backgroundColor: 'transparent',
+                                borderWidth: 3,
+                                borderDash: [5, 5],
+                                pointRadius: 0,
+                            }]
+                    },
+                     options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false,
+                        },
+                        scales: {
+                           x: {
+                                title: {
+                                    display: true,
+                                    text: 'Visitantes Anuais'
+                                },
+                                ticks: { callback: (value, index) => formatNumber(visitorLabels[index]) }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Valor (R$)'
+                                },
+                                ticks: { callback: value => formatCurrency(value) }
+                            }
+                        },
+                        plugins: {
+                            tooltip: { 
+                                callbacks: { 
+                                    label: (context) => {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed.y !== null) {
+                                            label += formatCurrency(context.parsed.y);
+                                        }
+                                        return label;
+                                    }
+                                } 
+                            }
+                        }
+                    }
+                });
+            };
+
+            const updateUICurrent = (visitors) => {
+                const metrics = calculateCurrentDeal(visitors);
+                document.getElementById('visitors-label-current').textContent = formatNumber(visitors);
+                document.getElementById('val-gross-revenue-current').textContent = formatCurrency(metrics.grossRevenue);
+                document.getElementById('val-net-profit-current').textContent = formatCurrency(metrics.netProfit);
+                document.getElementById('val-saf-revenue-current').textContent = formatCurrency(metrics.safRevenue);
+                document.getElementById('val-saf-final-current').textContent = formatCurrency(metrics.safFinal);
+                
+                const finalResultCard = document.getElementById('val-saf-final-current').parentElement;
+                finalResultCard.classList.toggle('bg-red-600', metrics.safFinal < 0);
+                finalResultCard.classList.toggle('bg-green-600', metrics.safFinal >= 0);
+
+                const breakevenText = document.getElementById('breakeven-text-current');
+                if (visitors >= config.currentBreakevenVisitors) {
+                    breakevenText.textContent = "Ponto de equilíbrio atingido! O projeto começa a dar lucro para a SAF.";
+                    breakevenText.classList.remove('text-red-600');
+                    breakevenText.classList.add('text-green-600');
+                } else {
+                    breakevenText.textContent = `Para atingir o ponto de equilíbrio (lucro zero), são necessários ${formatNumber(config.currentBreakevenVisitors)} visitantes anuais.`;
+                    breakevenText.classList.remove('text-green-600');
+                    breakevenText.classList.add('text-red-600');
+                }
+            };
+            
+            const updateUINew = (visitors) => {
+                const metrics = calculateNewDeal(visitors);
+                document.getElementById('visitors-label-new').textContent = formatNumber(visitors);
+                document.getElementById('val-gross-revenue-new').textContent = formatCurrency(metrics.grossRevenue);
+                document.getElementById('val-saf-revenue-new').textContent = formatCurrency(metrics.safRevenue);
+                document.getElementById('val-saf-final-new').textContent = formatCurrency(metrics.safFinal);
+                
+                const finalResultCard = document.getElementById('val-saf-final-new').parentElement;
+                finalResultCard.classList.toggle('bg-red-600', metrics.safFinal < 0);
+                finalResultCard.classList.toggle('bg-green-600', metrics.safFinal >= 0);
+
+                const breakevenText = document.getElementById('breakeven-text-new');
+                 if (visitors >= config.newBreakevenVisitors) {
+                    breakevenText.textContent = "Ponto de equilíbrio atingido! O projeto se torna lucrativo para a SAF.";
+                    breakevenText.classList.remove('text-red-600');
+                    breakevenText.classList.add('text-green-600');
+                } else {
+                    breakevenText.textContent = `Com as novas condições, o ponto de equilíbrio é de ${formatNumber(config.newBreakevenVisitors)} visitantes anuais.`;
+                    breakevenText.classList.remove('text-green-600');
+                    breakevenText.classList.add('text-red-600');
+                }
+            };
+
+            const sliderCurrent = document.getElementById('visitors-slider-current');
+            const sliderNew = document.getElementById('visitors-slider-new');
+            
+            sliderCurrent.addEventListener('input', (e) => updateUICurrent(parseInt(e.target.value)));
+            sliderNew.addEventListener('input', (e) => updateUINew(parseInt(e.target.value)));
+
+            const navButtons = document.querySelectorAll('.nav-button');
+            const views = document.querySelectorAll('.view');
+
+            navButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    navButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    
+                    const targetViewId = button.dataset.target;
+                    views.forEach(view => {
+                        if (view.id === targetViewId) {
+                            view.classList.remove('hidden');
+                        } else {
+                            view.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+
+            initChartCurrent();
+            initChartNew();
+            updateUICurrent(parseInt(sliderCurrent.value));
+            updateUINew(parseInt(sliderNew.value));
+        });
+    </script>
+</body>
+</html>
+
